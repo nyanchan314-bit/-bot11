@@ -1,0 +1,2 @@
+discord.py>=2.3
+bcsfe-wrapper-python>=0.2.0
