@@ -1,10 +1,16 @@
+# -*- coding: utf-8 -*-
+"""にゃんこ大戦争 セーブ編集 Discord Bot
+引き継ぎコードを受け取り、猫缶・XP・全キャラをカンストさせて新しいコードを返す。
+"""
+
 import os
 import discord
 from discord import app_commands
 from discord.ext import commands
-from bcsfe_wrapper_python.wrapper import BCSFEWrapper
 
-TOKEN = os.environ["DISCORD_TOKEN"]
+TOKEN = os.environ.get("DISCORD_TOKEN", "")
+if not TOKEN:
+    raise SystemExit("DISCORD_TOKEN が設定されていません")
 
 intents = discord.Intents.default()
 bot = commands.Bot(command_prefix="!", intents=intents)
@@ -16,7 +22,7 @@ async def on_ready():
     print(f"Logged in as {bot.user}")
 
 
-@bot.tree.command(name="edit", description="にゃんこ大戦争のセーブを編集して猫缶カンスト")
+@bot.tree.command(name="edit", description="セーブを編集して猫缶カンスト")
 @app_commands.describe(
     transfer_code="引き継ぎコード（ゲーム内で発行）",
     confirmation_code="認証番号（ゲーム内で発行）"
@@ -29,17 +35,15 @@ async def edit(
     await interaction.response.defer(ephemeral=True)
 
     try:
-        # セーブデータをダウンロード（日本版）
+        from bcsfe_wrapper_python.wrapper import BCSFEWrapper
+
         save = BCSFEWrapper.from_transfer_code(
             transfer_code, confirmation_code, cc="jp"
         )
+        save.set_catfood(99999)
+        save.max_xp()
+        save.unlock_all_cats()
 
-        # カンスト編集
-        save.set_catfood(99999)      # 猫缶カンスト
-        save.max_xp()                # XPカンスト
-        save.unlock_all_cats()       # 全キャラ解放
-
-        # サーバーにアップロード → 新しい引き継ぎコードを取得
         new_transfer, new_confirm = save.upload_to_server()
 
         await interaction.followup.send(
